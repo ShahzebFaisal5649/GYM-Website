@@ -1,21 +1,34 @@
 # FLEX GYM
 
-A member app for a gym: dashboard, guided workout player with timer and rep counter, class timetable with booking and cancellation, trainer sessions, meal and water log with targets worked out from your profile, body measurements with goals and CSV export, one-rep max calculator with personal records, community posts and challenges, and membership plans. The dashboard has a 3D bar loader (three.js) that shows which plates to put on each side.
+A gym website and member app.
 
-Plain HTML, CSS and JavaScript, no build step. Serve the folder, for example `python -m http.server 8000`, and open `index.html`. The 3D view needs a server, not `file://`; a 2D plate diagram is shown either way.
+- Public: home page with a 3D gym floor, class timetable, coaches, membership plans, contact form.
+- Members: dashboard, bar loader, class booking with waitlist, trainer sessions, guided workout player, one-rep max records, food and water log, body measurements and goals, community posts and challenges, alerts, data export.
+- Trainers: class rosters, attendance, cancelling a session, workout plans for their members.
+- Admin: members, roles, desk payments, temporary passwords, timetable, trainers, equipment, challenges, messages, announcements, gym details.
 
-| File | Purpose |
-| --- | --- |
-| `app.js` | Storage, sample data, header, menu, dialogs |
-| `pages.js` | Logic for each page |
-| `barbell3d.js` | The 3D barbell |
-| `styles.css` | All styling |
-
-It is a demonstration. Trainers, prices, class times and contact details are sample content, no payment is taken, and everything you enter stays in your browser.
-
-## Screenshots
+Memberships are paid at the front desk. No card details are taken and no email is sent.
 
 ![Dashboard](docs/dashboard.jpg)
+
+## Run it
+
+```
+npm install
+npm start        # http://localhost:4110, data in .data/ (embedded Postgres)
+npm test
+```
+
+## Deploy
+
+Static files are served from `public/`, the API is the single function in `api/`.
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Postgres. All tables are created in the `gym` schema on first request. Without it the API answers 503. |
+| `ADMIN_SETUP_CODE` | A long random code (8 characters minimum). The first person to enter it in Account settings becomes admin. It stops working once an admin exists. |
+
+The first start adds a starting timetable (three classes, three coaches, equipment, challenges) which the admin can edit or remove. Set the gym's time zone, address and phone under Admin, Settings.
 
 ## Author
 
