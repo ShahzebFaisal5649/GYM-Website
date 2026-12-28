@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+  <link rel="stylesheet" href="premium.css">
 </head>
 <body class="dark-mode">
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
@@ -79,11 +80,12 @@
         </div>
       </div>
       <div style="padding:1.25rem;border-top:1px solid var(--border)">
-        <p style="font-size:0.78rem;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.05em;margin:0 0 0.75rem">Workout Preview</p>
-        <video controls style="width:100%;border-radius:10px;max-height:260px;background:#000;display:block">
-          <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4">
-          Your browser does not support the video tag.
-        </video>
+        <p style="font-size:0.78rem;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.05em;margin:0 0 0.75rem">Guided Workout Player</p>
+        <div class="fx-player" id="fx-player"><div class="bg"></div>
+          <div class="fx-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle cx="60" cy="60" r="52"/></svg><b aria-live="off">45</b></div>
+          <div style="width:100%"><small></small><h4></h4><p></p>
+            <button type="button" class="prev">Back</button><button type="button" class="go">Start</button><button type="button" class="next">Next</button>
+            <div class="fx-steps"></div></div></div>
       </div>
     </div>
 
@@ -248,7 +250,8 @@
     <i data-feather="message-circle" style="width:22px;height:22px"></i>
   </button>
 </div>
-<script src="scripts.js"></script>
+<script src="premium.js"></script>
+  <script src="scripts.js"></script>
 <script>feather.replace();</script>
 </body>
 </html>

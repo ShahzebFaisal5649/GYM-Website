@@ -8,6 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+  <link rel="stylesheet" href="premium.css">
 </head>
 <body class="dark-mode">
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
@@ -65,7 +66,7 @@
 
     <!-- Intro Banner -->
     <div class="card" style="overflow:hidden;margin-bottom:1.75rem">
-      <div style="background:linear-gradient(135deg,rgba(11,11,15,0.9),rgba(245,158,11,0.07)),url('https://images.unsplash.com/photo-1571019614242-4b3532a749a1?w=1200&q=80') center/cover;padding:2.5rem 2rem">
+      <div style="background:linear-gradient(135deg,rgba(11,11,15,0.9),rgba(245,158,11,0.07)),url('https://images.unsplash.com/photo-1518611012118-696072aa579a?w=1200&q=80') center/cover;padding:2.5rem 2rem">
         <span class="badge badge-accent" style="margin-bottom:0.75rem;display:inline-flex">Expert Team</span>
         <h2 style="font-size:1.75rem;font-weight:800;margin:0 0 0.5rem">Meet Our Certified Trainers</h2>
         <p style="color:var(--text-secondary);margin:0;max-width:520px">Our trainers bring years of expertise to help you crush your goals safely and effectively.</p>
@@ -110,7 +111,7 @@
       <!-- Trainer 2 -->
       <div class="card" id="trainer-Sarah-Johnson" style="overflow:hidden">
         <div style="overflow:hidden;height:220px">
-          <img src="https://images.unsplash.com/photo-1571019614242-4b3532a749a1?w=400&q=80" alt="Sarah Johnson" style="width:100%;height:100%;object-fit:cover;transition:transform 0.4s ease">
+          <img src="https://images.unsplash.com/photo-1518611012118-696072aa579a?w=400&q=80" alt="Sarah Johnson" style="width:100%;height:100%;object-fit:cover;transition:transform 0.4s ease">
         </div>
         <div style="padding:1.25rem">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.75rem">
@@ -191,7 +192,8 @@
   </div>
   <button id="chatbot-toggle-btn" onclick="toggleChatbot()"><i data-feather="message-circle" style="width:22px;height:22px"></i></button>
 </div>
-<script src="scripts.js"></script>
+<script src="premium.js"></script>
+  <script src="scripts.js"></script>
 <script>
 feather.replace();
 // Highlight trainer card if navigated here with ?book= param
