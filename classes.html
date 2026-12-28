@@ -1,225 +1,25 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="FLEX GYM - Classes">
-    <title>FLEX GYM - Classes</title>
-    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
-        rel="stylesheet">
-    <link rel="stylesheet" href="styles.css">
-    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
-  <link rel="stylesheet" href="premium.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FLEX GYM | Classes</title>
+  <meta name="description" content="Weekly class timetable with booking and cancellation.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='4' fill='%23b4361c'/><path d='M4 16h24M9 9v14M23 9v14' stroke='white' stroke-width='3'/></svg>">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+  <link rel="stylesheet" href="styles.css">
 </head>
-
-<body class="dark-mode">
-    <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
-    <div style="display:flex;height:100vh;overflow:hidden;background:var(--bg-primary)">
-
-        <aside class="bg-industrial flex flex-col" id="sidebar"
-            style="width:256px;flex-shrink:0;height:100vh;position:relative;z-index:10">
-            <div
-                style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
-                <span class="logo-text">FLEX GYM</span>
-                <button id="sidebar-close-btn" onclick="closeSidebar()"
-                    style="display:none;background:none;border:none;cursor:pointer;color:var(--text-secondary);padding:0.25rem;align-items:center;justify-content:center">
-                    <i data-feather="x" style="width:18px;height:18px"></i>
-                </button>
-            </div>
-            <nav style="flex:1;overflow-y:auto;padding:0.5rem 0">
-                <a href="index.html" class="sidebar-link"><i data-feather="home"
-                        style="width:18px;height:18px;flex-shrink:0"></i><span>Dashboard</span></a>
-                <a href="workout-plan.html" class="sidebar-link"><i data-feather="zap"
-                        style="width:18px;height:18px;flex-shrink:0"></i><span>Workout Plan</span></a>
-                <a href="nutrition.html" class="sidebar-link"><i data-feather="target"
-                        style="width:18px;height:18px;flex-shrink:0"></i><span>Nutrition</span></a>
-                <a href="progress-tracker.html" class="sidebar-link"><i data-feather="trending-up"
-                        style="width:18px;height:18px;flex-shrink:0"></i><span>Progress</span></a>
-                <a href="classes.html" class="sidebar-link active"><i data-feather="users"
-                        style="width:18px;height:18px;flex-shrink:0"></i><span>Classes</span></a>
-                <a href="community.html" class="sidebar-link"><i data-feather="message-square"
-                        style="width:18px;height:18px;flex-shrink:0"></i><span>Community</span></a>
-                <div style="height:1px;background:var(--border);margin:0.5rem 1rem"></div>
-                <a href="trainers.html" class="sidebar-link"><i data-feather="user"
-                        style="width:18px;height:18px;flex-shrink:0"></i><span>Trainers</span></a>
-                <a href="pricing.html" class="sidebar-link"><i data-feather="tag"
-                        style="width:18px;height:18px;flex-shrink:0"></i><span>Pricing</span></a>
-                <a href="contact.html" class="sidebar-link"><i data-feather="mail"
-                        style="width:18px;height:18px;flex-shrink:0"></i><span>Contact</span></a>
-            </nav>
-            <div style="padding:1rem 1.25rem;border-top:1px solid var(--border)">
-                <div style="display:flex;align-items:center;gap:0.75rem">
-                    <div
-                        style="width:36px;height:36px;border-radius:50%;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0">
-                        <i data-feather="user" style="width:16px;height:16px;color:var(--accent)"></i>
-                    </div>
-                    <div style="min-width:0">
-                        <p id="sidebar-user-name" style="font-size:0.875rem;font-weight:600;margin:0">John Doe</p>
-                        <p style="font-size:0.75rem;color:var(--text-secondary);margin:0" id="sidebar-plan">Basic Member
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </aside>
-
-        <main class="flex-1 overflow-y-auto">
-            <header class="page-header">
-                <div style="display:flex;align-items:center;gap:0.75rem">
-                    <button class="mobile-menu-btn" onclick="openSidebar()">
-                        <i data-feather="menu" style="width:20px;height:20px"></i>
-                    </button>
-                    <div>
-                        <h2 style="font-size:1.125rem;font-weight:700;margin:0;line-height:1.2">Classes</h2>
-                        <p style="font-size:0.72rem;color:var(--text-secondary);margin:0">Book sessions &amp; track your
-                            attendance</p>
-                    </div>
-                </div>
-                <div style="display:flex;align-items:center;gap:0.5rem">
-                    <button onclick="toggleTheme()" id="theme-toggle" title="Toggle Theme"
-                        style="background:none;border:1px solid var(--border);border-radius:8px;padding:0.5rem;cursor:pointer;color:var(--text-primary);display:flex;align-items:center;justify-content:center;transition:all 0.22s ease">
-                        <i data-feather="moon" id="theme-icon" style="width:18px;height:18px"></i>
-                    </button>
-                </div>
-            </header>
-
-            <div style="padding:1.5rem">
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-                    <!-- Left: Schedule + Trainers + Leaderboard -->
-                    <div class="lg:col-span-2" style="display:flex;flex-direction:column;gap:1.25rem">
-
-                        <!-- Live Schedule -->
-                        <div class="card p-5">
-                            <h3 class="section-title">Live Class Schedule</h3>
-                            <div id="class-schedule"></div>
-                        </div>
-
-                        <!-- Trainer Sessions -->
-                        <div class="card p-5">
-                            <h3 class="section-title">Book a Trainer Session</h3>
-                            <div id="trainer-schedule"></div>
-                        </div>
-
-                        <!-- Class Cards -->
-                        <div>
-                            <h3 class="section-title">Available Classes</h3>
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <div class="card" style="overflow:hidden;margin-bottom:0">
-                                    <div style="overflow:hidden">
-                                        <img src="https://images.unsplash.com/photo-1593079831268-3381b0db4a77?w=400&q=80"
-                                            alt="Strength Training" class="class-card-img">
-                                    </div>
-                                    <div style="padding:1rem">
-                                        <div
-                                            style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem">
-                                            <span class="badge badge-accent">60 min</span>
-                                            <span style="font-size:0.75rem;color:var(--text-secondary)">High</span>
-                                        </div>
-                                        <h4 style="font-size:0.9rem;font-weight:700;margin:0 0 0.25rem">Strength
-                                            Training</h4>
-                                        <p style="font-size:0.78rem;color:var(--text-secondary);margin:0 0 0.875rem">
-                                            Build muscle &amp; raw strength</p>
-                                        <a href="strength-training.html" class="btn-primary"
-                                            style="border-radius:8px;font-size:0.8rem;width:100%;padding:0.5rem;justify-content:center;display:flex">Book
-                                            Now</a>
-                                    </div>
-                                </div>
-                                <div class="card" style="overflow:hidden;margin-bottom:0">
-                                    <div style="overflow:hidden">
-                                        <img src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&q=80"
-                                            alt="Yoga Flow" class="class-card-img">
-                                    </div>
-                                    <div style="padding:1rem">
-                                        <div
-                                            style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem">
-                                            <span class="badge badge-success">45 min</span>
-                                            <span style="font-size:0.75rem;color:var(--text-secondary)">Low</span>
-                                        </div>
-                                        <h4 style="font-size:0.9rem;font-weight:700;margin:0 0 0.25rem">Yoga Flow</h4>
-                                        <p style="font-size:0.78rem;color:var(--text-secondary);margin:0 0 0.875rem">
-                                            Flexibility &amp; mindfulness</p>
-                                        <button onclick="bookClass('Yoga Flow')" class="btn-primary"
-                                            style="border-radius:8px;font-size:0.8rem;width:100%;padding:0.5rem">Book
-                                            Now</button>
-                                    </div>
-                                </div>
-                                <div class="card" style="overflow:hidden;margin-bottom:0">
-                                    <div style="overflow:hidden">
-                                        <img src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=400&q=80"
-                                            alt="HIIT Cardio" class="class-card-img">
-                                    </div>
-                                    <div style="padding:1rem">
-                                        <div
-                                            style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem">
-                                            <span class="badge badge-danger">30 min</span>
-                                            <span style="font-size:0.75rem;color:var(--text-secondary)">Very High</span>
-                                        </div>
-                                        <h4 style="font-size:0.9rem;font-weight:700;margin:0 0 0.25rem">HIIT Cardio</h4>
-                                        <p style="font-size:0.78rem;color:var(--text-secondary);margin:0 0 0.875rem">Max
-                                            calorie burn</p>
-                                        <button onclick="bookClass('HIIT Cardio')" class="btn-primary"
-                                            style="border-radius:8px;font-size:0.8rem;width:100%;padding:0.5rem">Book
-                                            Now</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Right: Leaderboard + My Bookings -->
-                    <div style="display:flex;flex-direction:column;gap:1.25rem">
-                        <div class="card p-5">
-                            <h3 class="section-title">Class Leaderboard</h3>
-                            <div id="class-leaderboard"></div>
-                        </div>
-                        <div class="card p-5">
-                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem">
-                                <h3 class="section-title" style="margin-bottom:0">My Bookings</h3>
-                                <a href="trainers.html" style="font-size:0.75rem;color:var(--accent);text-decoration:none">View Trainers &rarr;</a>
-                            </div>
-                            <div id="my-bookings"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <footer class="page-footer">
-                <p style="margin:0">&copy; 2025 FLEX GYM. Built for Champions.</p>
-            </footer>
-        </main>
-    </div>
-
-    <div id="toast-container"></div>
-    <div id="chatbot-widget">
-        <div id="chatbot-panel" class="hidden">
-            <div class="chat-header">
-                <div
-                    style="width:32px;height:32px;border-radius:50%;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.25);display:flex;align-items:center;justify-content:center;flex-shrink:0">
-                    <i data-feather="cpu" style="width:15px;height:15px;color:var(--accent)"></i>
-                </div>
-                <div>
-                    <p style="font-size:0.875rem;font-weight:600;margin:0;color:var(--text-primary)">Virtual Trainer</p>
-                    <p style="font-size:0.7rem;color:#22c55e;margin:0">&#9679; Online</p>
-                </div>
-            </div>
-            <div class="chat-messages" id="chatbot-messages"></div>
-            <div class="chat-input-area">
-                <input id="chatbot-input" type="text" placeholder="Ask about classes..."
-                    onkeypress="if(event.key==='Enter')sendChatbotMessage()">
-                <button class="chat-send-btn" onclick="sendChatbotMessage()">
-                    <i data-feather="send" style="width:15px;height:15px"></i>
-                </button>
-            </div>
-        </div>
-        <button id="chatbot-toggle-btn" onclick="toggleChatbot()">
-            <i data-feather="message-circle" style="width:22px;height:22px"></i>
-        </button>
-    </div>
-    <script src="premium.js"></script>
-  <script src="scripts.js"></script>
-    <script>feather.replace();</script>
+<body data-page="classes">
+<main id="main">
+<div class="title"><div><h1>Classes</h1><p>Book a place and cancel up to 2 hours before.</p></div></div>
+<div class="tiles" id="types"></div>
+<div class="two wide">
+  <section class="panel"><h2>Timetable</h2><div class="pills" id="filters"></div><div id="schedule"></div></section>
+  <div><section class="panel "><h2>Your bookings</h2><p><a href="trainers.html">Book a trainer</a></p><div id="mine"></div></section><section class="panel "><h2>Class leaderboard</h2><div id="board"></div></section></div>
+</div>
+</main>
+<script src="app.js"></script>
+<script src="pages.js"></script>
 </body>
-
 </html>
