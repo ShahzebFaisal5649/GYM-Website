@@ -1,27 +1,53 @@
-// One renderer per scene: sized to its box, lit from a studio environment, paused off screen.
+// One renderer per scene: sized to its box, lit from a real gym HDRI, drawn only when something
+// changes and never while off screen. Units are metres.
 import * as THREE from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { reduced } from "../ui.js";
 
 export { THREE };
 
-export function stage(el, { fov = 30, shadows = true, label = "", frame } = {}) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
-  renderer.shadowMap.enabled = shadows;
+const asset = (name) => new URL(`../../assets/${name}`, import.meta.url).href;
+let hdr;
+const loadHdr = () => (hdr ??= new HDRLoader().loadAsync(asset("gym.hdr")));
+
+export function stage(el, { fov = 30, label = "", env = 0.7, staticShadows = false, frame } = {}) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+  renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = !staticShadows;
+  renderer.shadowMap.needsUpdate = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(fov, 2, 0.1, 200);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.55;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(fov, 2, 0.05, 60);
   const canvas = renderer.domElement;
   if (label) { canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", label); } else canvas.setAttribute("aria-hidden", "true");
   el.append(canvas);
-  const s = { renderer, scene, camera, canvas, still: reduced(), dirty: true };
-  let visible = true, last = performance.now(), id = 0;
+  const s = { renderer, scene, camera, canvas, still: reduced(), dirty: true, asset };
+  s.redraw = () => { s.dirty = true; renderer.shadowMap.needsUpdate = true; };
+
+  loadHdr().then((map) => {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromEquirectangular(map).texture;
+    scene.environmentIntensity = env;
+    pmrem.dispose();
+    s.redraw();
+    el.dataset.ready = "1";
+  }).catch(() => { scene.add(new THREE.HemisphereLight(0xdfe4ea, 0x1a1a1a, 1.6)); s.redraw(); });
+
+  const manager = new THREE.TextureLoader();
+  // A repeating texture from assets/. Colour maps are sRGB, the rest are data.
+  s.texture = (name, repeat = 1, colour = false) => {
+    const t = manager.load(asset(name), () => s.redraw());
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repeat, repeat);
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    if (colour) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+
+  let visible = true, last = performance.now();
   const tick = (now) => {
-    id = requestAnimationFrame(tick);
+    requestAnimationFrame(tick);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (!visible || document.hidden) return;
@@ -38,44 +64,45 @@ export function stage(el, { fov = 30, shadows = true, label = "", frame } = {}) 
     s.dirty = true;
   }).observe(el);
   new IntersectionObserver(([x]) => { visible = x.isIntersecting; s.dirty = true; }).observe(el);
-  id = requestAnimationFrame(tick);
-  s.stop = () => cancelAnimationFrame(id);
+  requestAnimationFrame(tick);
   return s;
 }
 
-export const mat = (color, roughness = 0.5, metalness = 0.1) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
-export const add = (parent, geometry, material, x = 0, y = 0, z = 0) => {
-  const m = new THREE.Mesh(geometry, material);
-  m.position.set(x, y, z);
-  m.castShadow = m.receiveShadow = true;
-  parent.add(m);
-  return m;
-};
-export const box = (parent, w, h, d, material, x, y, z) => add(parent, new THREE.BoxGeometry(w, h, d), material, x, y, z);
-// A cylinder lying along the x axis.
-export const rod = (parent, r, len, material, x = 0, y = 0, z = 0) => {
-  const m = add(parent, new THREE.CylinderGeometry(r, r, len, 40), material, x, y, z);
-  m.rotation.z = Math.PI / 2;
-  return m;
-};
-// A moulded plate with a recessed face, turned around the x axis.
-export function plate(parent, radius, width, material, x, y = 0, z = 0) {
-  const r = radius, t = width;
-  const shape = [[0.16, -t / 2], [r - 0.06, -t / 2], [r, -t / 2 + 0.05], [r, t / 2 - 0.05], [r - 0.06, t / 2], [r * 0.74, t / 2], [r * 0.68, t * 0.24], [0.36, t * 0.24], [0.3, t / 2], [0.16, t / 2], [0.16, -t / 2]].map((p) => new THREE.Vector2(...p));
-  const m = add(parent, new THREE.LatheGeometry(shape, 56), material, x, y, z);
-  m.rotation.z = Math.PI / 2;
-  m.material.side = THREE.DoubleSide;
-  return m;
+// A key light that casts the scene's shadows.
+export function sun(scene, [x, y, z], intensity = 2, span = 3, colour = 0xfff1e2) {
+  const light = new THREE.DirectionalLight(colour, intensity);
+  light.position.set(x, y, z);
+  light.castShadow = true;
+  light.shadow.mapSize.set(2048, 2048);
+  Object.assign(light.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 0.5, far: 20 });
+  light.shadow.bias = -0.0003;
+  light.shadow.normalBias = 0.02;
+  light.shadow.radius = 4;
+  scene.add(light);
+  return light;
 }
-export const plateSize = (big) => [0.42 + 0.95 * Math.sqrt(big), 0.09 + 0.2 * Math.sqrt(big)];
 
-// A bare Olympic bar with knurling and sleeves.
-export function barbell(parent) {
-  const g = new THREE.Group();
-  const steel = mat(0xc4c7cb, 0.28, 0.85), knurl = mat(0x85888d, 0.7, 0.7);
-  rod(g, 0.09, 6.4, steel);
-  for (const x of [-1.5, 0, 1.5]) rod(g, 0.095, x ? 1.1 : 0.45, knurl, x);
-  for (const s of [-1, 1]) { rod(g, 0.22, 0.14, steel, s * 3.2); rod(g, 0.15, 2.3, steel, s * 4.4); }
-  parent.add(g);
-  return g;
+// Drag or arrow keys to turn something.
+export function orbit(s, { yaw, pitch, minPitch, maxPitch }) {
+  const o = { yaw, pitch, drag: null };
+  const { canvas } = s;
+  canvas.tabIndex = 0;
+  canvas.style.touchAction = "pan-y";
+  canvas.style.cursor = "grab";
+  const turn = (dx, dy) => { o.yaw += dx; o.pitch = Math.max(minPitch, Math.min(maxPitch, o.pitch + dy)); s.dirty = true; };
+  canvas.addEventListener("pointerdown", (e) => { o.drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointerup", () => { o.drag = null; });
+  canvas.addEventListener("pointercancel", () => { o.drag = null; });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!o.drag) return;
+    turn((e.clientX - o.drag[0]) * 0.008, (e.clientY - o.drag[1]) * 0.004);
+    o.drag = [e.clientX, e.clientY];
+  });
+  canvas.addEventListener("keydown", (e) => {
+    const k = { ArrowLeft: [-0.18, 0], ArrowRight: [0.18, 0], ArrowUp: [0, 0.08], ArrowDown: [0, -0.08] }[e.key];
+    if (!k) return;
+    e.preventDefault();
+    turn(...k);
+  });
+  return o;
 }

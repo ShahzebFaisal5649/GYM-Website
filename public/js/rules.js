@@ -39,3 +39,33 @@ export function plates(target, unit) {
   for (const [w, c] of set.plates) while (side >= w - 1e-9 && list.length < 8) { list.push({ w, c, big: w / set.plates[0][0] }); side -= w; }
   return { want, list, total: set.bar + 2 * list.reduce((s, p) => s + p.w, 0), bar: set.bar };
 }
+
+export const FREEZE = { min: 7, max: 30, perYear: 60 };
+
+export const EXERCISES = [
+  ["Back squat", "Legs"], ["Front squat", "Legs"], ["Leg press", "Legs"], ["Romanian deadlift", "Legs"], ["Walking lunge", "Legs"], ["Calf raise", "Legs"],
+  ["Deadlift", "Back"], ["Barbell row", "Back"], ["Pull-up", "Back"], ["Lat pulldown", "Back"], ["Seated cable row", "Back"],
+  ["Bench press", "Chest"], ["Incline dumbbell press", "Chest"], ["Push-up", "Chest"], ["Cable fly", "Chest"], ["Dip", "Chest"],
+  ["Overhead press", "Shoulders"], ["Lateral raise", "Shoulders"], ["Face pull", "Shoulders"],
+  ["Barbell curl", "Arms"], ["Hammer curl", "Arms"], ["Triceps pushdown", "Arms"],
+  ["Hanging leg raise", "Core"], ["Cable crunch", "Core"], ["Back extension", "Core"],
+].map(([name, muscle]) => ({ name, muscle }));
+export const MUSCLES = ["Legs", "Back", "Chest", "Shoulders", "Arms", "Core"];
+export const muscleOf = (name) => EXERCISES.find((e) => e.name === name)?.muscle || "Core";
+
+// Next target for an exercise: add weight once every set reached the planned reps.
+export function nextWeight(sets, reps) {
+  if (!sets?.length) return null;
+  const top = Math.max(...sets.map((s) => s.weight));
+  return sets.every((s) => s.reps >= reps) && top > 0 ? top + 5 : top;
+}
+
+// Bookings as an iCalendar file that phone and desktop calendars can import.
+export function calendar(bookings, gym = {}) {
+  const stamp = (d) => new Date(d).toISOString().replace(/[-:]|\.\d{3}/g, "");
+  const text = (s) => String(s).replace(/[\\;,]/g, "\\$&").replace(/\r?\n/g, "\\n");
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FLEX GYM//Bookings//EN", ...bookings.flatMap((b) => [
+    "BEGIN:VEVENT", `UID:${b.type}-${b.id}@flexgym`, `DTSTAMP:${stamp(Date.now())}`, `DTSTART:${stamp(b.starts_at)}`, `DTEND:${stamp(Date.parse(b.starts_at) + (b.mins || 60) * 6e4)}`,
+    `SUMMARY:${text(`${b.name} at FLEX GYM${b.status === "waitlist" ? " (waitlist)" : ""}`)}`, ...(gym.address ? [`LOCATION:${text(gym.address)}`] : []), "END:VEVENT",
+  ]), "END:VCALENDAR", ""].join("\r\n");
+}

@@ -1,6 +1,6 @@
-import { $, $$, api, esc, photo, day, nice, dialog, field, numField, on, run, toast, rows, empty, skeleton, onSubmit } from "../ui.js";
+import { $, $$, api, esc, day, nice, dialog, field, numField, on, run, toast, rows, empty, skeleton, onSubmit } from "../ui.js";
 
-const PHOTOS = ["1517836357463-d25dfeac3438", "1593079831268-3381b0db4a77", "1599058917212-d750089bc07e", "1517836357463-d25dfeac3438", "1571019613454-1cb2f99b2d8b"];
+const PHOTOS = ["power-rack", "back", "ropes", "dumbbells", "yoga"];
 const DEFAULT = { id: 0, name: "Full Body Blast", note: "60 minutes, high intensity.", moves: [
   { name: "Barbell squat", cue: "4 sets of 8. Chest up, drive through the heels." }, { name: "Push press", cue: "4 sets of 8. Brace, then drive the bar overhead." },
   { name: "Battle ropes", cue: "30 seconds hard, 15 seconds easy." }, { name: "Deadlift", cue: "3 sets of 6. Flat back, bar close." }, { name: "Core and stretch", cue: "Slow nose breathing. Loosen hips and shoulders." }] };
@@ -23,7 +23,7 @@ export default async function workout(main, ctx) {
   let plans = [DEFAULT], plan = DEFAULT, i = 0, left = 45, tick = null;
   const paint = () => {
     const m = plan.moves[i];
-    const src = photo(PHOTOS[i % PHOTOS.length], 900);
+    const src = `img/${PHOTOS[i % PHOTOS.length]}.jpg`;
     if ($("#move-img").getAttribute("src") !== src) $("#move-img").src = src;
     $("#move-img").alt = m.name;
     $("#move").textContent = m.name;

@@ -1,11 +1,11 @@
-import { $, api, esc, photo, nice, on, run, rows, empty, skeleton, onSubmit, toast } from "../ui.js";
+import { $, api, esc, nice, on, run, rows, empty, skeleton, onSubmit, toast } from "../ui.js";
 import { LIFTS } from "../rules.js";
 import { sessionRow, bookingActions } from "../booking.js";
 
 export default async function strength(main, ctx) {
   const today = [["Back squat", "4 sets of 8. Quads, glutes, hamstrings"], ["Deadlift", "3 sets of 6. Posterior chain"], ["Bench press", "4 sets of 10. Chest, triceps, shoulders"], ["Pull-up or lat pulldown", "3 sets of 10. Back, biceps"], ["Core circuit", "3 rounds of plank, dead bug and Pallof press"]];
   main.innerHTML = `<div class="title"><div><h1>Strength and conditioning</h1><p>Compound lifts, clean technique and a little more weight over time.</p></div><a class="btn ghost" href="classes.html">All classes</a></div>
-    <section class="panel towers"><div class="head"><h2>Your records, stacked</h2><small>One plate for every 45 lb of estimated one-rep max. Drag to turn.</small></div><div id="towers"><img hidden src="${photo("1517836357463-d25dfeac3438", 1200)}" alt="Lifter setting up a deadlift"></div><div class="legend" id="legend"></div></section>
+    <section class="panel towers"><div class="head"><h2>Your records, stacked</h2><small>One plate for every 45 lb of estimated one-rep max, left to right in the order below. Drag to turn.</small></div><div id="towers"><img hidden src="img/back.jpg" alt="Athlete doing a pull-up"></div><div class="legend" id="legend"></div></section>
     <div class="two">
       <section class="panel" data-reveal><h2>One-rep max</h2><p class="muted">Enter a hard set to estimate your maximum (Epley formula).</p>
         <form id="rm" novalidate><label>Lift<select name="lift">${LIFTS.map((l) => `<option>${l}</option>`).join("")}</select></label>

@@ -86,8 +86,8 @@ export default [
     await db.query("delete from sessions where user_id=$1 and token_hash <> $2", [me.id, sha(token)]);
   }],
 
-  ["POST", "/claim-admin", async ({ db, me, body, tz }) => {
-    await rateLimit(db, "claim-admin", 5, 900);
+  ["POST", "/claim-admin", async ({ db, me, body, tz, ip }) => {
+    await rateLimit(db, `claim-admin:${ip}`, 5, 900);
     const code = process.env.ADMIN_SETUP_CODE || "";
     if (code.length < 8) fail(403, "Admin setup is not enabled.");
     return db.tx(async (q) => {
@@ -114,6 +114,10 @@ export default [
       posts: await rows("select kind, body, created_at from posts where user_id=$1"),
       messages: await rows("select subject, body, reply, created_at from messages where user_id=$1"),
       payments: await rows("select amount, method, paid_until, created_at from payments where user_id=$1"),
+      visits: await rows("select entered_at, left_at from visits where user_id=$1"),
+      routines: await rows("select name, moves, created_at from routines where user_id=$1"),
+      sets: await rows("select exercise, set_no, weight, reps, created_at from set_logs where user_id=$1"),
+      freezes: await rows("select from_day, to_day, days from freezes where user_id=$1"),
     };
   }],
 

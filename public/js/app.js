@@ -4,18 +4,20 @@ import { PLANS } from "./rules.js";
 
 const PAGES = {
   index: ["home", "Home"], signin: ["signin", "Sign in"],
-  dashboard: ["dashboard", "Dashboard", 1], "workout-plan": ["workout", "Workout plan", 1], "strength-training": ["strength", "Strength", 1],
+  dashboard: ["dashboard", "Dashboard", 1], checkin: ["checkin", "Check-in pass", 1], log: ["log", "Training log", 1], "workout-plan": ["workout", "Workout plan", 1], "strength-training": ["strength", "Strength", 1],
   classes: ["classes", "Classes"], trainers: ["trainers", "Trainers"], nutrition: ["nutrition", "Nutrition", 1],
   "progress-tracker": ["progress", "Progress", 1], community: ["community", "Community", 1], pricing: ["pricing", "Membership"],
-  contact: ["contact", "Contact"], account: ["account", "Account settings", 1], coach: ["coach", "Coach desk", 1], admin: ["admin", "Admin", 1],
+  contact: ["contact", "Contact"], account: ["account", "Account settings", 1], coach: ["coach", "Coach desk", 1], admin: ["admin", "Admin", 1], desk: ["desk", "Front desk", 1], receipt: ["receipt", "Receipt", 1],
 };
-const GROUPS = [["Train", ["dashboard", "workout-plan", "strength-training", "classes", "trainers"]], ["Track", ["nutrition", "progress-tracker"]], ["Gym", ["community", "pricing", "contact"]]];
+const GROUPS = [["Train", ["dashboard", "checkin", "log", "workout-plan", "strength-training", "classes", "trainers"]], ["Track", ["nutrition", "progress-tracker"]], ["Gym", ["community", "pricing", "contact"]]];
 const link = (k, page) => `<a href="${k}.html" ${k === page ? 'aria-current="page"' : ""}>${PAGES[k][1]}</a>`;
-const LOGO = `<svg viewBox="0 0 32 20" aria-hidden="true"><path d="M2 10h28" /><path d="M8 3v14M24 3v14M4 6v8M28 6v8"/></svg><span>FLEX <em>GYM</em></span>`;
+const LOGO = `<svg viewBox="0 0 32 20" aria-hidden="true"><path d="M1 10h30"/><path d="M8 2v16M24 2v16M4 5v10M28 5v10"/></svg><span>FLEX <em>GYM</em></span>`;
 
 export const ctx = { user: null, offline: null, page: document.body.dataset.page };
 
 const ANSWERS = [
+  [/pause|freeze|holiday/, "You can pause a paid membership for 7 to 30 days on the Membership page. Your paid-until date moves by the same number of days."],
+  [/check.?in|pass|qr/, "Open Check-in pass and show the code at the front desk."],
   [/price|member|plan|cost|pay/, `Basic is $${PLANS.Basic.month}, Premium $${PLANS.Premium.month} and Elite $${PLANS.Elite.month} a month, less if billed yearly. You pay at the front desk.`],
   [/trainer|coach|\bpt\b/, "Open the Trainers page to see who coaches what and pick a free one-hour slot."],
   [/class|yoga|hiit|schedule|book|wait/, "The timetable is on the Classes page. A full class puts you on a waitlist, and you can cancel up to 2 hours before it starts."],
@@ -32,7 +34,7 @@ function frame(page) {
   const tools = `<button class="icon" id="theme" aria-label="Switch light or dark theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" class="fill"/></svg></button>`;
   if (member) {
     const groups = [...GROUPS];
-    if (u.role !== "member") groups.push(["Staff", ["coach", ...(u.role === "admin" ? ["admin"] : [])]]);
+    if (u.role !== "member") groups.push(["Staff", ["desk", "coach", ...(u.role === "admin" ? ["admin"] : [])]]);
     document.body.insertAdjacentHTML("afterbegin", `<a class="skip" href="#main">Skip to content</a>
       <aside id="side"><a class="logo" href="index.html">${LOGO}</a>
         <nav aria-label="Main">${groups.map(([g, list]) => `<p>${g}</p>${list.map((k) => link(k, page)).join("")}`).join("")}</nav>
@@ -108,7 +110,7 @@ async function palette() {
     document.body.append(d);
     d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
   }
-  const pages = Object.entries(PAGES).filter(([k]) => k !== "signin" && (k !== "coach" || ctx.user.role !== "member") && (k !== "admin" || ctx.user.role === "admin"))
+  const pages = Object.entries(PAGES).filter(([k]) => k !== "signin" && k !== "receipt" && (!["coach", "desk"].includes(k) || ctx.user.role !== "member") && (k !== "admin" || ctx.user.role === "admin"))
     .map(([k, p]) => ({ label: p[1], hint: "Page", href: `${k}.html` }));
   d.innerHTML = `<input aria-label="Search" placeholder="Jump to a page, class or trainer" autocomplete="off"><div class="results"></div>`;
   d.showModal();
@@ -138,7 +140,7 @@ export function reveal(root = document) {
 }
 
 async function start() {
-  document.documentElement.dataset.theme = localStorage.getItem("theme") === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = localStorage.getItem("theme") === "light" ? "light" : "dark";
   const page = PAGES[ctx.page] ? ctx.page : "index", [file, , locked] = PAGES[page];
   try { const me = await api("/me"); ctx.user = me.user; setZone(me.timezone); } catch (e) { ctx.offline = e.message; }
   if (locked && !ctx.user && !ctx.offline) return location.replace(`signin.html?next=${page}.html${encodeURIComponent(location.search)}`);
@@ -157,5 +159,6 @@ async function start() {
     main.innerHTML = `<section class="panel"><h2>This page did not load</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Try again</button></section>`;
   }
   reveal();
+  if (location.hash.length > 1) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
 }
 start();

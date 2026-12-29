@@ -1,4 +1,5 @@
-import { $, $$, api, esc, photo, on, empty, skeleton, rows, day, nice } from "../ui.js";
+import { $, $$, api, esc, photo, on, empty, skeleton, rows, day, nice, download, toast } from "../ui.js";
+import { calendar } from "../rules.js";
 import { sessionRow, bookingRow, bookingActions } from "../booking.js";
 import { reveal } from "../app.js";
 
@@ -7,7 +8,7 @@ export default async function classes(main, ctx) {
     <div class="cards" id="types"></div>
     <div class="two ${ctx.user ? "wide" : "single"}">
       <section class="panel"><h2>Timetable</h2><div class="pills" id="filters"></div><div class="days" id="days"></div><div id="schedule">${skeleton(5)}</div><p class="muted" id="zone"></p></section>
-      ${ctx.user ? `<div><section class="panel"><h2>Your bookings</h2><div id="mine">${skeleton()}</div><p><a href="trainers.html">Book a trainer</a></p></section><section class="panel"><h2>Attendance board</h2><p class="muted">Classes in the last 30 days.</p><div id="board"></div></section></div>` : ""}
+      ${ctx.user ? `<div><section class="panel"><h2>Your bookings</h2><div id="mine">${skeleton()}</div><div class="actions"><button class="btn ghost small" id="ics">Add bookings to calendar</button><a href="trainers.html">Book a trainer</a></div></section><section class="panel"><h2>Attendance board</h2><p class="muted">Classes in the last 30 days.</p><div id="board"></div></section></div>` : ""}
     </div>`;
   let site, filter = new URLSearchParams(location.search).get("class") || "all", date = "all";
   const paintList = () => {
@@ -27,6 +28,7 @@ export default async function classes(main, ctx) {
     paintList();
     if (ctx.user) {
       const [mine, board] = await Promise.all([api("/bookings"), api("/challenges")]);
+      $("#ics").onclick = () => mine.upcoming.length ? download("flex-gym-bookings.ics", calendar(mine.upcoming, site.gym), "text/calendar") : toast("There is nothing booked yet.", true);
       $("#mine").innerHTML = rows(mine.upcoming.map(bookingRow), "Nothing booked yet.");
       $("#board").innerHTML = rows(board.leaderboard.map((p, i) => `<div class="item"><span class="rank">${i + 1}</span><div><b class="${p.id === ctx.user.id ? "accent" : ""}">${esc(p.name)}</b></div><span>${p.classes} ${p.classes === 1 ? "class" : "classes"}</span></div>`), "The board fills up as members attend classes.");
     }

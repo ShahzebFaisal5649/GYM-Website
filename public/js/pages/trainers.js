@@ -1,4 +1,4 @@
-import { $, api, esc, photo, on, empty, rows, skeleton } from "../ui.js";
+import { $, api, esc, monogram, on, empty, rows, skeleton } from "../ui.js";
 import { bookingRow, bookingActions, bookTrainer } from "../booking.js";
 
 export default async function trainers(main, ctx) {
@@ -8,7 +8,7 @@ export default async function trainers(main, ctx) {
   let coaches = [];
   const paint = async () => {
     ({ coaches } = await api("/site"));
-    $("#people").innerHTML = coaches.map((c) => `<article class="card ${c.id === wanted ? "picked" : ""}">${c.photo ? `<img src="${photo(c.photo, 600)}" alt="">` : `<span class="noimg">${esc(c.name[0])}</span>`}<h3>${esc(c.name)}</h3><p>${[c.title, c.certs].filter(Boolean).map(esc).join(". ") || "Trainer"}</p>${c.bio ? `<p>${esc(c.bio)}</p>` : ""}<small>${c.start_hour}:00 to ${c.end_hour}:00</small>
+    $("#people").innerHTML = coaches.map((c) => `<article class="card ${c.id === wanted ? "picked" : ""}">${monogram(c.name)}<h3>${esc(c.name)}</h3><p>${[c.title, c.certs].filter(Boolean).map(esc).join(". ") || "Trainer"}</p>${c.bio ? `<p>${esc(c.bio)}</p>` : ""}<small>${c.start_hour}:00 to ${c.end_hour}:00</small>
       <div class="actions">${ctx.user?.coach_id === c.id ? "<span class='muted'>This is your profile</span>" : `<button class="btn small" data-trainer="${c.id}">Book a session</button>`}</div></article>`).join("") || empty("No trainers are taking bookings yet.");
     if (ctx.user) {
       const mine = await api("/bookings");

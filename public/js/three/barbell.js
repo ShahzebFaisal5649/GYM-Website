@@ -1,75 +1,82 @@
-// The bar loader: load(list) slides plates on to match one side's list. Drag to turn.
-import { THREE, stage, barbell, plate, plateSize, rod, mat } from "./stage.js";
+// The bar loader: load(list, unit) slides plates on to match one side's list. Drag to turn.
+import { THREE, stage, sun, orbit } from "./stage.js";
+import { materials, add, box, contact, barbell, plate, plateSize, collar, SLEEVE_START } from "./equipment.js";
+
+const BAR_Y = 0.3;
 
 export function mount(el) {
-  let yaw = 0.55, pitch = 0.2, shownYaw = 1.2, shownPitch = 0.45, drag = null, t = 1;
+  let shownYaw = 0.9, shownPitch = 0.3, t = 1;
   const moving = [];
   const s = stage(el, {
-    fov: 28, shadows: false, label: "3D view of the loaded barbell. Drag or use the arrow keys to turn it.",
+    fov: 26, env: 0.9, label: "3D view of the loaded barbell. Drag or use the arrow keys to turn it.",
     frame(dt) {
-      const turning = Math.abs(yaw - shownYaw) + Math.abs(pitch - shownPitch) > 0.001;
-      if (s.still) { shownYaw = yaw; shownPitch = pitch; t = 1; } else {
-        shownYaw += (yaw - shownYaw) * Math.min(1, dt * 7);
-        shownPitch += (pitch - shownPitch) * Math.min(1, dt * 7);
+      const turning = Math.abs(o.yaw - shownYaw) + Math.abs(o.pitch - shownPitch) > 0.001;
+      if (s.still) { shownYaw = o.yaw; shownPitch = o.pitch; t = 1.6; } else {
+        shownYaw += (o.yaw - shownYaw) * Math.min(1, dt * 7);
+        shownPitch += (o.pitch - shownPitch) * Math.min(1, dt * 7);
       }
       const sliding = t < 1.6;
-      if (sliding) t = Math.min(1.6, t + dt * 2.4);
+      if (sliding) t = Math.min(1.6, t + dt * 2.2);
       for (const p of moving) {
         const k = Math.min(1, Math.max(0, t - p.delay));
-        p.mesh.position.x = p.to + p.side * (1 - k) ** 3 * 2.6;
+        p.mesh.position.x = p.to + p.side * (1 - k) ** 3 * 0.55;
       }
-      rig.rotation.set(shownPitch, shownYaw, 0);
-      camera.position.z = Math.max(9.6, 12.8 / (Math.tan(THREE.MathUtils.degToRad(14)) * camera.aspect * 2));
+      // Far enough that the whole 2.2 m bar fits the box.
+      const half = Math.tan(THREE.MathUtils.degToRad(13)), d = Math.max(2.6, 1.36 / (half * camera.aspect));
+      camera.position.set(Math.sin(shownYaw) * Math.cos(shownPitch) * d, BAR_Y - 0.04 + Math.sin(shownPitch) * d, Math.cos(shownYaw) * Math.cos(shownPitch) * d);
+      camera.lookAt(0, BAR_Y - 0.06, 0);
+      fog.near = d + 0.3;
+      fog.far = d + 1.9;
       return turning || sliding;
     },
   });
-  const { scene, camera, canvas } = s;
-  const key = new THREE.DirectionalLight(0xffffff, 1.6);
-  key.position.set(3, 6, 5);
-  scene.add(key);
-  const rig = new THREE.Group(), plates = new THREE.Group();
-  scene.add(rig);
-  barbell(rig);
-  rig.add(plates);
+  const { scene, camera } = s;
+  // The floor fades into the dark instead of ending in a hard edge.
+  scene.background = new THREE.Color(0x0e0f10);
+  const fog = (scene.fog = new THREE.Fog(0x0e0f10, 3, 5));
+  const o = orbit(s, { yaw: 0.42, pitch: 0.2, minPitch: 0.02, maxPitch: 0.9 });
+  sun(scene, [1.2, 3, 2], 1.8, 1.6);
+  const floor = add(scene, new THREE.CircleGeometry(1.7, 72), new THREE.MeshStandardMaterial({
+    map: s.texture("rubber_tiles_diff.jpg", 2, true), normalMap: s.texture("rubber_tiles_nor_gl.jpg", 2), roughness: 0.85, color: 0xd0d0d0,
+  }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.castShadow = false;
+  const m = materials();
+  // Two low stands hold the bar so the plates clear the floor.
+  for (const x of [-0.5, 0.5]) {
+    box(scene, 0.06, BAR_Y - 0.035, 0.06, m.powder, x, (BAR_Y - 0.035) / 2, 0);
+    box(scene, 0.07, 0.03, 0.07, m.red, x, BAR_Y - 0.03, 0);
+    box(scene, 0.26, 0.025, 0.34, m.powder, x, 0.013, 0);
+    contact(scene, 0.45, 0.5, x, 0, 0.8);
+  }
+  const bar = barbell(scene);
+  bar.position.y = BAR_Y;
+  const plates = new THREE.Group();
+  bar.add(plates);
+  const shade = contact(scene, 2.3, 0.5, 0, 0, 0.45);
 
-  function load(list) {
-    plates.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); });
+  function load(list, unit = "lb") {
     plates.clear();
     moving.length = 0;
-    const collar = mat(0x1b1b1b, 0.45, 0.6);
     for (const side of [-1, 1]) {
-      let x = 3.27;
+      let x = SLEEVE_START + 0.006;
+      // Plates thin out if there are too many to fit on the sleeve.
+      const room = list.reduce((n, p) => n + plateSize(p.big)[1] + 0.003, 0), squeeze = Math.min(1, 0.37 / (room || 1));
       list.forEach((p, i) => {
-        const [r, w] = plateSize(p.big);
-        const mesh = plate(plates, r, w, mat(p.c, 0.5, 0.15), side * (x + w / 2));
+        const w = plateSize(p.big)[1] * squeeze;
+        const mesh = plate(plates, { big: p.big, colour: p.c, label: `${p.w} ${unit.toUpperCase()}` });
+        mesh.scale.x = squeeze;
+        mesh.position.x = side * (x + w / 2);
         moving.push({ mesh, side, to: side * (x + w / 2), delay: i * 0.12 });
-        x += w + 0.02;
+        x += w + 0.003;
       });
-      const c = rod(plates, 0.24, 0.16, collar, side * (x + 0.1));
-      moving.push({ mesh: c, side, to: side * (x + 0.1), delay: list.length * 0.12 });
+      const c = collar(plates, side * (x + 0.014));
+      moving.push({ mesh: c, side, to: side * (x + 0.014), delay: list.length * 0.12 });
     }
+    shade.material.opacity = list.length ? 0.55 : 0.35;
     t = s.still ? 1.6 : 0;
-    s.dirty = true;
+    s.redraw();
   }
-
-  canvas.tabIndex = 0;
-  canvas.addEventListener("pointerdown", (e) => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener("pointerup", () => { drag = null; });
-  canvas.addEventListener("pointercancel", () => { drag = null; });
-  canvas.addEventListener("pointermove", (e) => {
-    if (!drag) return;
-    yaw += (e.clientX - drag[0]) * 0.009;
-    pitch = Math.max(-0.6, Math.min(0.9, pitch + (e.clientY - drag[1]) * 0.006));
-    drag = [e.clientX, e.clientY];
-    s.dirty = true;
-  });
-  canvas.addEventListener("keydown", (e) => {
-    const k = { ArrowLeft: [-0.2, 0], ArrowRight: [0.2, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
-    if (!k) return;
-    e.preventDefault();
-    yaw += k[0];
-    pitch += k[1];
-    s.dirty = true;
-  });
+  document.fonts?.ready.then(() => s.redraw());
   return { load };
 }

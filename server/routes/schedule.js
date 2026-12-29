@@ -35,12 +35,17 @@ export async function timetable(q, tz, meId, days = DAYS_AHEAD) {
   return out.sort((a, b) => a.starts_at.localeCompare(b.starts_at));
 }
 
+// People who checked in and have not left. A forgotten check-out stops counting after three hours.
+export const STAY_HOURS = 3;
+export const onFloor = async (q) => (await q(
+  `select count(distinct user_id)::int as n from visits where left_at is null and entered_at > now() - make_interval(hours => $1)`, [STAY_HOURS]))[0].n;
+
 export async function site({ db, me, settings, tz }) {
   const q = db.query;
   const classes = await q("select id, name, blurb, level, mins, capacity, photo from classes where active order by id");
   const coaches = await q("select id, name, title, bio, certs, photo, start_hour, end_hour from coaches where active order by id");
   const { id, ...gym } = settings;
-  return { gym, classes, coaches, sessions: await timetable(q, tz, me?.id) };
+  return { gym, classes, coaches, sessions: await timetable(q, tz, me?.id), floor: { now: await onFloor(q) } };
 }
 
 export async function upcoming(q, userId) {
@@ -107,7 +112,10 @@ export default [
   ["POST", "/bookings", async ({ db, me, body, tz }) => {
     const slotId = v.id(body.slot, "Class"), day = v.day(body.day);
     return db.tx(async (q) => {
+      // One booking at a time per person, so the weekly limit cannot be passed by booking two classes at once.
+      await q("select pg_advisory_xact_lock(72700434, $1)", [me.id]);
       await lockSession(q, slotId, day);
+      if ((await q("select 1 as x from freezes where user_id=$1 and $2::date between from_day and to_day", [me.id, day])).length) fail(403, "Your membership is paused on that day. End the pause on the Membership page to book.");
       const [s] = await q("select s.weekday, s.time, c.name, c.capacity from slots s join classes c on c.id=s.class_id where s.id=$1 and c.active", [slotId]);
       if (!s || s.weekday !== weekday(day) || day > addDays(dayIn(new Date(), tz), DAYS_AHEAD - 1)) fail(404, "That class session was not found.");
       const starts = zoned(day, s.time, tz);

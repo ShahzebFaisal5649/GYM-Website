@@ -12,7 +12,14 @@ export const nice = (d) => {
   return new Date(plain ? `${d}T12:00:00Z` : d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: plain ? "UTC" : zone });
 };
 export const clock = (d) => new Date(d).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone });
-export const photo = (id, w = 700) => (id ? `https://images.unsplash.com/photo-${id}?w=${w}&q=78&auto=format&fit=crop` : "");
+// Photos shipped with the site (sources in public/assets/CREDITS.txt). Older ids in the database map to them.
+const LOCAL = {
+  "1558611848-73f7eb4001a1": "power-rack", "1593079831268-3381b0db4a77": "power-rack", "1599058917212-d750089bc07e": "ropes",
+  "1544367567-0f2fcb009e0b": "yoga", "1518611012118-696072aa579a": "yoga",
+};
+export const photo = (id, w = 700) => (!id ? "" : LOCAL[id] ? `img/${LOCAL[id]}.jpg` : `https://images.unsplash.com/photo-${id}?w=${w}&q=78&auto=format&fit=crop`);
+// A coach is shown by initials on a plate, never by a stock photo of a stranger.
+export const monogram = (name) => `<span class="mono" aria-hidden="true"><b>${esc(String(name).split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase())}</b></span>`;
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -133,7 +140,7 @@ export function bars(data, { label, unit = "", max } = {}) {
 
 export function lineChart(points, { label, unit }) {
   if (!points.length) return empty("No entries yet. Add your first measurement below.");
-  const v = points.map((p) => p.value), lo = Math.min(...v), hi = Math.max(...v), pad = (hi - lo) * 0.2 || 1, W = 640, H = 240;
+  const v = points.map((p) => p.value), lo = Math.min(...v), hi = Math.max(...v), pad = (hi - lo) * 0.2 || 1, W = innerWidth < 600 ? 360 : 640, H = 240;
   const x = (i) => 46 + (points.length === 1 ? (W - 60) / 2 : (i * (W - 66)) / (points.length - 1));
   const y = (n) => 14 + ((hi + pad - n) / (hi - lo + pad * 2)) * (H - 44);
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label} over time, from ${v[0]} to ${v.at(-1)} ${unit}">

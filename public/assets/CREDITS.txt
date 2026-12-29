@@ -1,0 +1,18 @@
+Assets shipped with FLEX GYM
+
+3D lighting and textures, Poly Haven (CC0, https://polyhaven.com/license):
+  gym.hdr                     HDRI "crossfit_gym"
+  rubber_tiles_*.jpg          texture "rubber_tiles"
+  concrete_wall_008_*.jpg     texture "concrete_wall_008" (colour map converted to grey)
+
+Photos, Unsplash (Unsplash License, https://unsplash.com/license), by image id:
+  img/dumbbells.jpg   1576678927484-cc907957088c
+  img/rack-row.jpg    1534438327276-14e5300c3a48
+  img/power-rack.jpg  1558611848-73f7eb4001a1
+  img/back.jpg        1526506118085-60ce8714f8c5
+  img/yoga.jpg        1544367567-0f2fcb009e0b
+  img/ropes.jpg       1599058917212-d750089bc07e
+
+3D equipment (bar, plates, dumbbells, kettlebells, rack, bench) is modelled in js/three/equipment.js.
+QR codes: js/vendor/qrcode.js, qrcode-generator 2.0.4 by Kazuhiko Arase (MIT).
+Fonts: Barlow and Big Shoulders Display (SIL Open Font License), from Google Fonts.

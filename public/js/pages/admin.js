@@ -1,6 +1,6 @@
-import { $, $$, api, esc, nice, day, on, run, rows, empty, skeleton, dialog, field, numField, select, toast, statRow, countUp, bars, onSubmit, WEEKDAYS } from "../ui.js";
+import { $, $$, api, esc, nice, day, on, run, rows, empty, skeleton, dialog, field, numField, select, toast, statRow, countUp, bars, onSubmit, download, WEEKDAYS } from "../ui.js";
 
-const TABS = ["Overview", "Members", "Timetable", "Trainers", "Messages", "Settings"];
+const TABS = ["Overview", "Reports", "Members", "Timetable", "Trainers", "Messages", "Settings"];
 
 export default async function admin(main, ctx) {
   if (ctx.user.role !== "admin") return void (main.innerHTML = `<div class="title"><h1>Admin</h1></div>${empty("This page is for the gym's administrator.", '<a class="btn" href="dashboard.html">Back to your dashboard</a>')}`);
@@ -8,7 +8,8 @@ export default async function admin(main, ctx) {
   let data, tab = location.hash.slice(1) || "Overview", find = "";
   const view = $("#view");
   const api_ = (path, method, body) => api(path, { method, body });
-  const reload = async () => { data = await api("/admin/overview"); paint(); };
+  let reports;
+  const reload = async () => { [data, reports] = await Promise.all([api("/admin/overview"), api("/admin/reports")]); paint(); };
   const act = async (fn, done) => { await run(fn, done); await reload(); };
 
   const views = {
@@ -17,6 +18,9 @@ export default async function admin(main, ctx) {
       <div class="two"><section class="panel"><h2>Send an announcement</h2><p class="muted">Shows in every account's alerts. No email is sent.</p><form id="announce"><label>Message<textarea name="body" rows="3" maxlength="300"></textarea></label><button class="btn">Send to everyone</button></form></section>
       <section class="panel"><div class="head"><h2>Equipment</h2><button class="btn small" data-kit="">Add</button></div>${rows(data.equipment.map((e) => `<div class="item"><div><b>${esc(e.name)}</b><small>${e.total} available a day</small></div><button class="link" data-kit="${e.id}">Edit</button><button class="link" data-remove="/admin/equipment/${e.id}">Remove</button></div>`), "No equipment listed.")}
       <div class="head"><h3>Challenges</h3><button class="btn small" data-challenge>Add</button></div>${rows(data.challenges.map((c) => `<div class="item"><div><b>${esc(c.name)}</b><small>${c.days} days</small></div><button class="link" data-remove="/admin/challenges/${c.id}">Remove</button></div>`), "No challenges.")}</section></div>`,
+    Reports: () => `<section class="panel"><div class="head"><h2>Renewals</h2><small>Ending within 14 days or lapsed in the last 30</small></div>${rows(reports.renewals.map((r) => `<div class="item"><div><b>${esc(r.name)}</b><small>${esc(r.email)}. ${r.plan}, ${r.paid_until < reports.today ? "ended" : "ends"} ${nice(r.paid_until)}</small></div><button class="btn ghost small" data-remind="${r.id}">Send reminder</button></div>`), "Nobody is due for renewal.")}</section>
+      <section class="panel"><h2>Class attendance, last 28 days</h2>${reports.classes.length ? `<div class="scroll"><table class="grid"><tr><th>Class</th><th>Sessions</th><th>Filled</th><th>Came</th><th>Missed</th></tr>${reports.classes.map((c) => `<tr><td>${esc(c.name)}</td><td>${c.sessions}</td><td>${Math.round((c.booked / (c.sessions * c.capacity)) * 100)}%</td><td>${c.came}</td><td>${c.missed}</td></tr>`).join("")}</table></div>` : empty("Attendance appears once classes have run.")}</section>
+      <section class="panel"><div class="head"><h2>Payments, last 12 months</h2><button class="btn ghost small" id="csv">Download CSV</button></div>${rows(reports.payments.slice(0, 25).map((p) => `<div class="item"><div><b>${esc(p.name)}</b><small>${nice(p.created_at)}, ${esc(p.method)}</small></div><span>$${p.amount}</span><a class="link" href="receipt.html?id=${p.id}">Receipt</a></div>`), "No payments recorded.")}</section>`,
     Members: () => `<section class="panel"><div class="head"><h2>Accounts</h2><input id="find" type="search" placeholder="Search name or email" aria-label="Search accounts" value="${esc(find)}"></div><div id="list">${members()}</div></section>`,
     Timetable: () => `<section class="panel"><div class="head"><h2>Classes</h2><button class="btn small" data-class="">Add a class</button></div>${data.classes.map((c) => `<div class="classblock"><div class="item"><div><b>${esc(c.name)}</b><small>${c.mins} min, ${c.capacity} places, ${esc(c.level.toLowerCase())} intensity</small></div><button class="btn ghost small" data-slot="${c.id}">Add time</button><button class="link" data-class="${c.id}">Edit</button><button class="link" data-remove="/admin/classes/${c.id}">Remove</button></div>
       <div class="pills">${data.slots.filter((s) => s.class_id === c.id).map((s) => `<button class="pill" data-remove="/admin/slots/${s.id}" title="Remove this time">${WEEKDAYS[s.weekday].slice(0, 3)} ${s.time}${s.coach_id ? `, ${esc(data.coaches.find((k) => k.id === s.coach_id)?.name.split(" ")[0] || "")}` : ""} <span aria-hidden="true">×</span></button>`).join("") || "<small>No weekly times yet.</small>"}</div></div>`).join("") || empty("No classes yet. Add the first one.")}</section>`,
@@ -35,6 +39,11 @@ export default async function admin(main, ctx) {
     $$("[data-tab]").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === tab));
     view.innerHTML = views[tab]();
     countUp(view);
+    $("#csv", view)?.addEventListener("click", () => {
+      // A leading quote stops spreadsheet programs running a name as a formula.
+      const cell = (v) => `"${String(v).replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
+      download("flex-gym-payments.csv", [["receipt", "date", "member", "amount", "method", "paid_until"], ...reports.payments.map((p) => [p.id, p.created_at.slice(0, 10), p.name, p.amount, p.method, p.paid_until])].map((r) => r.map(cell).join(",")).join("\r\n"), "text/csv");
+    });
     $("#find", view)?.addEventListener("input", (e) => { find = e.target.value; $("#list").innerHTML = members(); });
     onSubmit($("#announce", view), async (d, form) => { const r = await api_("/admin/announce", "POST", d); form.reset(); toast(`Sent to ${r.sent} ${r.sent === 1 ? "account" : "accounts"}`); });
     onSubmit($("#settings", view), async (d) => {
@@ -47,9 +56,13 @@ export default async function admin(main, ctx) {
   const form = (html, send, ok = "Save") => dialog(html, { ok, submit: async (d) => { await send(d); toast("Saved"); await reload(); } });
 
   on(main, "[data-tab]", (t) => { tab = t.dataset.tab; history.replaceState(null, "", `#${tab}`); paint(); });
+  on(view, "[data-remind]", async (t) => { t.disabled = true; await run(() => api_(`/admin/renewals/${t.dataset.remind}`, "POST"), "Reminder sent to their alerts"); });
   on(view, "[data-pay]", (t) => {
-    const m = data.members.find((x) => x.id === +t.dataset.pay), until = new Date();
-    if (m.billing === "year") until.setFullYear(until.getFullYear() + 1); else until.setMonth(until.getMonth() + 1);
+    const m = data.members.find((x) => x.id === +t.dataset.pay);
+    // Renewing early adds to the time already paid for. The day is held back if the next month is shorter.
+    const until = new Date(m.paid_until && m.paid_until >= day() ? `${m.paid_until}T12:00:00` : Date.now()), date = until.getDate();
+    until.setMonth(until.getMonth() + (m.billing === "year" ? 12 : 1));
+    if (until.getDate() !== date) until.setDate(0);
     form(`<h2>Payment from ${esc(m.name)}</h2>${numField("Amount ($)", "amount", "", 0, 100000)}${select("Method", "method", [["cash", "Cash"], ["card terminal", "Card terminal"], ["bank transfer", "Bank transfer"]])}${field("Paid until", "paid_until", day(until), 'type="date" required')}`,
       (d) => api_(`/admin/members/${m.id}/payment`, "POST", d), "Record payment");
   });

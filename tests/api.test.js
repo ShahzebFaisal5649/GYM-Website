@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { handle } from "../server/app.js";
 import { connectPglite, migrate } from "../server/db.js";
 import { zoned, dayIn, addDays } from "../server/lib.js";
-import { targets, plates, oneRm, goalPercent } from "../public/js/rules.js";
+import { targets, plates, oneRm, goalPercent, nextWeight } from "../public/js/rules.js";
 
 process.env.ADMIN_SETUP_CODE = "test-setup-code";
 let db;
@@ -216,4 +216,74 @@ test("production without a database says so and stores nothing locally", async (
   delete process.env.VERCEL;
   assert.equal(res.status, 503);
   assert.equal(JSON.parse(res.body).code, "no_database");
+});
+
+const dee = client("d"), eve = client("e");
+test("front desk: pass check-in, double entry, renewal and permissions", async () => {
+  await ok(join(dee, "Dee"));
+  await ok(join(eve, "Eve"));
+  const pass = await ok(dee("GET", "/pass"));
+  assert.match(pass.code, /^[A-Z2-9]{8}$/);
+  assert.equal(pass.grid.length, 84);
+  assert.equal((await dee("POST", "/desk/checkin", { code: pass.code })).status, 403);
+  assert.equal((await dee("GET", "/desk")).status, 403);
+  const inn = await ok(admin("POST", "/desk/checkin", { code: `FLEXGYM:${pass.code.toLowerCase()}` }));
+  assert.equal(inn.name, "Dee");
+  assert.equal((await admin("POST", "/desk/checkin", { code: pass.code })).status, 409);
+  assert.equal((await guest("GET", "/site")).data.floor.now, 1);
+  const desk = await ok(admin("GET", "/desk"));
+  assert.equal(desk.floor.length, 1);
+  await ok(admin("POST", "/desk/checkout", { visit: desk.floor[0].id }));
+  assert.equal((await guest("GET", "/site")).data.floor.now, 0);
+  assert.equal((await ok(dee("GET", "/pass"))).streak, 1);
+  const fresh = await ok(dee("POST", "/pass/renew"));
+  assert.notEqual(fresh.code, pass.code);
+  assert.equal((await admin("POST", "/desk/checkin", { code: pass.code })).status, 404);
+});
+
+test("training log: routine, session, records, suggestions and isolation", async () => {
+  assert.equal((await dee("POST", "/routines", { name: "Bad", moves: [{ exercise: "Moon walk", sets: 3, reps: 5 }] })).status, 400);
+  const r = await ok(dee("POST", "/routines", { name: "Lower", moves: [{ exercise: "Back squat", sets: 3, reps: 5 }] }));
+  assert.equal((await eve("DELETE", `/routines/${r.id}`)).status, 404);
+  assert.equal((await dee("POST", "/sessions", { name: "Lower", seconds: 60, sets: [] })).status, 400);
+  const done = await ok(dee("POST", "/sessions", { name: "Lower", seconds: 1200, sets: [{ exercise: "Back squat", weight: 200, reps: 5 }, { exercise: "Back squat", weight: 200, reps: 5 }] }));
+  assert.equal(done.volume, 2000);
+  assert.deepEqual(done.records, ["Back squat"]);
+  const t = await ok(dee("GET", "/training"));
+  assert.equal(t.last["Back squat"].sets.length, 2);
+  assert.equal(t.muscles.Legs, 2);
+  assert.equal(t.weeks.at(-1).volume, 2000);
+  assert.equal(nextWeight(t.last["Back squat"].sets, 5), 205);
+  assert.equal(nextWeight(t.last["Back squat"].sets, 6), 200);
+  assert.deepEqual((await ok(eve("GET", "/training"))).last, {});
+  const w = (await ok(dee("GET", "/workouts"))).workouts[0];
+  await ok(dee("DELETE", `/workouts/${w.id}`));
+  assert.deepEqual((await ok(dee("GET", "/training"))).last, {});
+});
+
+test("membership pause, receipts, renewals and no shortening of paid time", async () => {
+  const me = (await ok(dee("GET", "/me"))).user;
+  assert.equal((await dee("POST", "/membership/freeze", { from: today, days: 7 })).status, 400, "unpaid");
+  const local = dayIn(new Date(), "America/Los_Angeles"), until = addDays(local, 10);
+  await ok(admin("POST", `/admin/members/${me.id}/payment`, { amount: 29, method: "cash", paid_until: until }));
+  assert.equal((await admin("POST", `/admin/members/${me.id}/payment`, { amount: 29, method: "cash", paid_until: addDays(local, 2) })).status, 400);
+  for (const b of (await ok(dee("GET", "/bookings"))).upcoming) await ok(dee("DELETE", `/${b.type === "pt" ? "pt" : "bookings"}/${b.id}`));
+  const from = addDays(local, 1);
+  const paused = await ok(dee("POST", "/membership/freeze", { from, days: 7 }));
+  assert.equal(paused.paid_until, addDays(until, 7));
+  assert.equal(paused.left, 53);
+  assert.equal((await dee("POST", "/membership/freeze", { from, days: 7 })).status, 409);
+  const site = await ok(dee("GET", "/site"));
+  const blocked = site.sessions.find((s) => s.day > from && s.day < addDays(from, 6));
+  assert.equal((await dee("POST", "/bookings", { slot: blocked.slot, day: blocked.day })).status, 403);
+  assert.equal((await eve("DELETE", `/membership/freeze/${paused.active.id}`)).status, 404);
+  assert.equal((await ok(dee("DELETE", `/membership/freeze/${paused.active.id}`))).paid_until, until);
+  const receipt = paused.payments[0].id;
+  assert.equal((await ok(dee("GET", `/receipts/${receipt}`))).receipt.amount, 29);
+  assert.equal((await eve("GET", `/receipts/${receipt}`)).status, 404);
+  assert.equal((await eve("GET", "/admin/reports")).status, 403);
+  const report = await ok(admin("GET", "/admin/reports"));
+  assert.ok(report.renewals.some((r) => r.id === me.id));
+  await ok(admin("POST", `/admin/renewals/${me.id}`));
+  assert.equal((await admin("POST", `/admin/renewals/${me.id}`)).status, 429);
 });

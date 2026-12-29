@@ -1,5 +1,5 @@
 // Bump when statements are added. Every statement must be safe to run again.
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 const id = "id serial primary key";
 const owner = "user_id int not null references users(id) on delete cascade";
 const at = "created_at timestamptz not null default now()";
@@ -65,11 +65,21 @@ export const SCHEMA = [
      read boolean not null default false, ${at})`,
   `create table if not exists payments (${id}, ${owner}, amount numeric not null, method text not null, paid_until date not null,
      recorded_by int references users(id) on delete set null, ${at})`,
+  // Version 2: front desk, set-by-set training log and membership pauses.
+  `create table if not exists passes (user_id int primary key references users(id) on delete cascade, code text not null unique)`,
+  `create table if not exists visits (${id}, ${owner}, entered_at timestamptz not null default now(), left_at timestamptz,
+     checked_by int references users(id) on delete set null)`,
+  `create index if not exists visits_user on visits(user_id, entered_at)`,
+  `create index if not exists visits_time on visits(entered_at)`,
+  `create table if not exists routines (${id}, ${owner}, name text not null, moves jsonb not null, ${at})`,
+  `create table if not exists set_logs (${id}, ${owner}, workout_id int not null references workouts(id) on delete cascade,
+     exercise text not null, set_no int not null, weight numeric not null, reps int not null, ${at})`,
+  `create index if not exists set_logs_user on set_logs(user_id, exercise, created_at)`,
+  `create table if not exists freezes (${id}, ${owner}, from_day date not null, to_day date not null, days int not null, ${at})`,
 ];
 
 export const PHOTOS = {
-  strength: "1593079831268-3381b0db4a77", core: "1571019613454-1cb2f99b2d8b",
-  ropes: "1599058917212-d750089bc07e", floor: "1518611012118-696072aa579a",
+  strength: "1558611848-73f7eb4001a1", ropes: "1599058917212-d750089bc07e", floor: "1544367567-0f2fcb009e0b",
 };
 
 // The gym's starting timetable. Admins edit or remove all of it from the admin screens.
@@ -78,9 +88,9 @@ export async function seed(q) {
   await q("insert into settings (id, hours) values (1, $1) on conflict do nothing", [JSON.stringify(hours)]);
   const coach = async (name, title, photo, from, to) =>
     (await q("insert into coaches (name, title, photo, start_hour, end_hour) values ($1,$2,$3,$4,$5) returning id", [name, title, photo, from, to]))[0].id;
-  const john = await coach("John Smith", "Strength and conditioning", PHOTOS.ropes, 9, 17);
-  const sarah = await coach("Sarah Johnson", "Yoga and Pilates", PHOTOS.floor, 8, 14);
-  const mike = await coach("Mike Torres", "HIIT and cardio", PHOTOS.core, 11, 19);
+  const john = await coach("John Smith", "Strength and conditioning", "", 9, 17);
+  const sarah = await coach("Sarah Johnson", "Yoga and Pilates", "", 8, 14);
+  const mike = await coach("Mike Torres", "HIIT and cardio", "", 11, 19);
   const klass = async (name, blurb, level, mins, cap, photo, coachId, days, time) => {
     const [c] = await q("insert into classes (name, blurb, level, mins, capacity, photo) values ($1,$2,$3,$4,$5,$6) returning id", [name, blurb, level, mins, cap, photo]);
     for (const d of days) await q("insert into slots (class_id, coach_id, weekday, time) values ($1,$2,$3,$4)", [c.id, coachId, d, time]);

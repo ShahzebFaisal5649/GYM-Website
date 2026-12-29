@@ -160,8 +160,10 @@ export default [
     const amount = v.num(body.amount, "Amount", 0, 100000), method = v.oneOf(body.method, ["cash", "card terminal", "bank transfer"], "Method");
     const until = v.day(body.paid_until, "Paid until");
     if (until < dayIn(new Date(), tz)) fail(400, "Paid until cannot be in the past.");
-    const rows = await db.query("update users set paid_until=$1 where id=$2 returning id", [until, id]);
-    if (!rows.length) fail(404, "Person was not found.");
+    const [person] = await db.query("select paid_until from users where id=$1", [id]);
+    if (!person) fail(404, "Person was not found.");
+    if (person.paid_until && until < person.paid_until) fail(400, `They are already paid until ${person.paid_until}. Choose that date or later.`);
+    await db.query("update users set paid_until=$1 where id=$2", [until, id]);
     await db.query("insert into payments (user_id, amount, method, paid_until, recorded_by) values ($1,$2,$3,$4,$5)", [id, amount, method, until, me.id]);
     await notify(db.query, [id], `Payment received at the desk. Your membership is paid until ${until}.`, "pricing.html");
   }],

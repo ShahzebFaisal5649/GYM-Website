@@ -3,7 +3,7 @@ import { SCHEMA, SCHEMA_VERSION, seed } from "./schema.js";
 
 // The database is shared with other apps, so every table lives in the "gym" schema. Table names are
 // qualified here because a pooled connection cannot rely on a session search_path.
-const TABLES = "meta|settings|users|sessions|rate_limits|coaches|classes|slots|cancellations|bookings|pt_bookings|plans|workouts|lifts|meals|daily|measurements|goals|equipment|reservations|posts|likes|comments|challenges|members_in|checkins|messages|notifications|payments";
+const TABLES = "meta|settings|users|sessions|rate_limits|coaches|classes|slots|cancellations|bookings|pt_bookings|plans|workouts|lifts|meals|daily|measurements|goals|equipment|reservations|posts|likes|comments|challenges|members_in|checkins|messages|notifications|payments|passes|visits|routines|set_logs|freezes";
 const TABLE_REF = new RegExp(`\\b(from|join|into|update|references|on|table if not exists)\\s+(${TABLES})\\b`, "gi");
 export const qualify = (sql) => sql.replace(TABLE_REF, "$1 gym.$2");
 

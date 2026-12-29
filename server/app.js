@@ -6,8 +6,11 @@ import schedule from "./routes/schedule.js";
 import training from "./routes/training.js";
 import community from "./routes/community.js";
 import staff from "./routes/staff.js";
+import desk from "./routes/desk.js";
+import routines from "./routes/routines.js";
+import membership from "./routes/membership.js";
 
-const routes = [auth, schedule, training, community, staff].flat().map(([method, path, handler, opts = {}]) => ({
+const routes = [auth, schedule, training, community, staff, desk, routines, membership].flat().map(([method, path, handler, opts = {}]) => ({
   method, handler, public: !!opts.public,
   keys: [...path.matchAll(/:(\w+)/g)].map((m) => m[1]),
   regex: new RegExp(`^${path.replace(/:\w+/g, "([^/]+)")}$`),
