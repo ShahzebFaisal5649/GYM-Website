@@ -46,6 +46,7 @@ The first start adds a starting timetable (three classes, three coaches, equipme
 ## Limits
 
 - No online payment and no email. Password resets are done by an admin in person.
+- Only the portfolio site may show this app in a frame, and the admin page cannot be framed at all (see `vercel.json`).
 - The front desk takes the code from a scanner or typed by hand; it does not use a camera.
 - The home page walk-through is pre-rendered images, so it needs no WebGL. The bar loader and record stacks do; without it the bar loader keeps its scale drawing and the records show a photo. Three.js and the fonts load from public CDNs.
 - To re-render the home page images after changing the equipment models, see `scripts/render/render.mjs`.

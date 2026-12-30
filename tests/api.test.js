@@ -308,3 +308,14 @@ test("past sessions and set export belong to their owner", async () => {
   assert.equal((await ok(gus("GET", "/training/export"))).rows.length, 0);
   assert.equal((await ok(gus("GET", "/training"))).history.length, 0);
 });
+
+test("the admin page cannot be framed, and the other pages can only be framed by the portfolio", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { headers } = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
+  const policy = (path) => headers.filter((h) => new RegExp(`^${h.source}$`).test(path))
+    .flatMap((h) => h.headers).filter((h) => h.key === "Content-Security-Policy").map((h) => h.value);
+  assert.deepEqual(policy("/admin.html"), ["frame-ancestors 'none'"]);
+  for (const path of ["/", "/index.html", "/dashboard.html", "/js/app.js"]) {
+    assert.deepEqual(policy(path), ["frame-ancestors 'self' https://my-portfolio-hazel-seven-40.vercel.app"]);
+  }
+});
