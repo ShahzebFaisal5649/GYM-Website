@@ -39,7 +39,7 @@ export function stage(el, { fov = 30, label = "", env = 0.7, staticShadows = fal
   s.texture = (name, repeat = 1, colour = false) => {
     const t = manager.load(asset(name), () => s.redraw());
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(repeat, repeat);
+    t.repeat.set(...[].concat(repeat, repeat).slice(0, 2));
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     if (colour) t.colorSpace = THREE.SRGBColorSpace;
     return t;

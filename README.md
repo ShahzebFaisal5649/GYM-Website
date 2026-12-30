@@ -6,14 +6,14 @@ A gym website and member app with a 3D gym floor, a bar loader, a front desk and
 
 ## What it does
 
-**Visitors**: walk-through 3D home page, class timetable with live places, coaches, membership plans, contact form, how many members are on the floor now.
+**Visitors**: home page walk-through of the gym floor, class timetable with live places, coaches, membership plans, contact form, how many members are on the floor now.
 
 **Members**
 - Check-in pass: a QR code and an 8-character code for the front desk, week streak and a 12-week activity grid.
-- Training log: saved and starter routines, set-by-set logging with a rest timer, last session shown beside each exercise, suggested next weight, sets by muscle, weekly volume and one-rep max trend. Main lifts update personal records.
+- Training log: saved and starter routines, set-by-set logging with a rest timer (1 to 4 minutes, add time or skip), past sessions that can be repeated, a CSV of every set, last session shown beside each exercise, suggested next weight, sets by muscle, weekly volume and one-rep max trend. Main lifts update personal records.
 - Class booking with waitlist, trainer sessions, export of bookings to a calendar (.ics).
 - Membership: pause for 7 to 30 days (60 a year), payment history and printable receipts.
-- Bar loader in 3D, one-rep max records as plate stacks, guided workout player, food and water log, body measurements and goals, community posts and challenges, alerts, data export and account deletion.
+- Bar loader in 3D with a warm-up planner (empty bar, 40, 60 and 80 percent, each with its plates), one-rep max records as plate stacks, guided workout player, food and water log, body measurements and goals, community posts and challenges, alerts, data export and account deletion.
 
 **Staff**
 - Front desk: check members in by pass code (a keyboard-style QR scanner works), see who is on the floor, busiest hours.
@@ -47,7 +47,8 @@ The first start adds a starting timetable (three classes, three coaches, equipme
 
 - No online payment and no email. Password resets are done by an admin in person.
 - The front desk takes the code from a scanner or typed by hand; it does not use a camera.
-- 3D needs WebGL; without it a photo is shown. Three.js and the fonts load from public CDNs.
+- The home page walk-through is pre-rendered images, so it needs no WebGL. The bar loader and record stacks do; without it the bar loader keeps its scale drawing and the records show a photo. Three.js and the fonts load from public CDNs.
+- To re-render the home page images after changing the equipment models, see `scripts/render/render.mjs`.
 
 ## Documentation and credits
 

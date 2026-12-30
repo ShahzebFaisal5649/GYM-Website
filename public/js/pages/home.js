@@ -8,7 +8,7 @@ export default async function home(main, ctx) {
   main.innerHTML = `
   <section class="story" aria-label="Inside the gym">
     <div class="view">
-      <div id="scene" class="scene"><img class="fallback" hidden src="img/rack-row.jpg" alt="Rows of dumbbells on the gym floor"></div>
+      <div id="scene" class="scene"></div>
       <div class="beats">
         <div class="beat on"><h1>Train with a plan.<br>Leave with numbers.</h1><p>Classes, coaches and a training log that works out the plates for you.</p><div class="actions"><a class="btn" href="${join}">${ctx.user ? "Open your dashboard" : "Become a member"}</a><a class="btn light" href="classes.html">See the timetable</a></div></div>
         <div class="beat"><h2>Load it right.</h2><p>Type a target weight and see each plate, in pounds or kilograms. Log a hard set and your one-rep max is kept for you.</p><div class="actions"><a class="btn light" href="${ctx.user ? "strength-training.html" : join}">Track your lifts</a></div></div>
@@ -58,5 +58,5 @@ function story(main) {
   };
   addEventListener("scroll", mark, { passive: true });
   mark();
-  import("../three/gym.js").then((m) => m.mount($("#scene"), progress)).catch(() => { $(".fallback", el).hidden = false; });
+  import("../story.js").then((m) => m.mount($("#scene"), progress));
 }

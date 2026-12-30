@@ -9,7 +9,7 @@ async function overview(q, userId, tz) {
   const routines = await q("select id, name, moves from routines where user_id=$1 order by id desc", [userId]);
   const rows = await q(
     `select workout_id, exercise, set_no, weight, reps, created_at from set_logs
-     where user_id=$1 and created_at > now() - interval '180 days' order by created_at, set_no`, [userId]);
+     where user_id=$1 and created_at > now() - interval '180 days' order by created_at, id`, [userId]);
   const today = dayIn(new Date(), tz), monday = addDays(today, -((weekday(today) + 6) % 7));
   const weeks = Array.from({ length: WEEKS }, (_, i) => ({ week: addDays(monday, -7 * (WEEKS - 1 - i)), volume: 0 }));
   const muscles = {}, last = {}, trend = {};
@@ -23,7 +23,15 @@ async function overview(q, userId, tz) {
     const points = (trend[r.exercise] ??= []), e = Math.round(oneRm(r.weight, r.reps));
     if (points.at(-1)?.day === day) points.at(-1).e = Math.max(points.at(-1).e, e); else points.push({ day, e });
   }
-  return { routines, last, trend, muscles, weeks: weeks.map((w) => ({ ...w, volume: Math.round(w.volume) })) };
+  const done = await q(
+    `select id, name, seconds, created_at from workouts where user_id=$1
+     and id in (select workout_id from set_logs where user_id=$1) order by created_at desc, id desc limit 10`, [userId]);
+  const history = done.map((w) => {
+    const sets = rows.filter((r) => r.workout_id === w.id), moves = new Map();
+    for (const s of sets) (moves.get(s.exercise) || moves.set(s.exercise, []).get(s.exercise)).push({ weight: s.weight, reps: s.reps });
+    return { id: w.id, name: w.name, day: dayIn(new Date(w.created_at), tz), seconds: w.seconds, volume: Math.round(sets.reduce((n, s) => n + s.weight * s.reps, 0)), moves: [...moves].map(([exercise, list]) => ({ exercise, sets: list })) };
+  }).filter((w) => w.moves.length);
+  return { history, routines, last, trend, muscles, weeks: weeks.map((w) => ({ ...w, volume: Math.round(w.volume) })) };
 }
 
 const moves = (list) => {
@@ -33,6 +41,12 @@ const moves = (list) => {
 
 export default [
   ["GET", "/training", async ({ db, me, tz }) => overview(db.query, me.id, tz)],
+  ["GET", "/training/export", async ({ db, me, tz }) => ({
+    rows: (await db.query(
+      `select s.created_at, w.name, s.exercise, s.set_no, s.weight, s.reps from set_logs s join workouts w on w.id=s.workout_id
+       where s.user_id=$1 order by s.created_at, s.id limit 5000`, [me.id]))
+      .map((r) => [dayIn(new Date(r.created_at), tz), r.name, r.exercise, r.set_no, r.weight, r.reps]),
+  })],
   ["POST", "/routines", async ({ db, me, body }) => {
     const name = v.str(body.name, "Routine name", { max: 40 }), list = moves(body.moves);
     const [n] = await db.query("select count(*)::int as n from routines where user_id=$1", [me.id]);

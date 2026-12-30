@@ -27,8 +27,8 @@ export const goalPercent = (start, now, to) =>
   start === to ? (now === to ? 100 : 0) : Math.round(Math.min(1, Math.max(0, (now - start) / (to - start))) * 100);
 
 export const BARS = {
-  lb: { bar: 45, step: 5, max: 700, plates: [[45, "#2456a6"], [35, "#d9a21b"], [25, "#2f7d4a"], [10, "#d9d6cc"], [5, "#2b2b2b"], [2.5, "#8a8d91"]] },
-  kg: { bar: 20, step: 2.5, max: 320, plates: [[25, "#b8321f"], [20, "#2456a6"], [15, "#d9a21b"], [10, "#2f7d4a"], [5, "#d9d6cc"], [2.5, "#2b2b2b"], [1.25, "#8a8d91"]] },
+  lb: { bar: 45, step: 5, max: 700, plates: [[45, "#1c3f6e"], [35, "#b08a16"], [25, "#24563a"], [10, "#aeaba2"], [5, "#1b1b1d"], [2.5, "#6f7276"]] },
+  kg: { bar: 20, step: 2.5, max: 320, plates: [[25, "#8a1a15"], [20, "#1c3f6e"], [15, "#b08a16"], [10, "#24563a"], [5, "#aeaba2"], [2.5, "#1b1b1d"], [1.25, "#6f7276"]] },
 };
 // Plates for one side of the bar, heaviest first.
 export function plates(target, unit) {
@@ -39,6 +39,23 @@ export function plates(target, unit) {
   for (const [w, c] of set.plates) while (side >= w - 1e-9 && list.length < 8) { list.push({ w, c, big: w / set.plates[0][0] }); side -= w; }
   return { want, list, total: set.bar + 2 * list.reduce((s, p) => s + p.w, 0), bar: set.bar };
 }
+
+// Warm-up ramp up to a working weight: the empty bar, then 40, 60 and 80 percent, each rounded down to
+// something that can be loaded. Steps that land on the same weight are dropped.
+export function warmups(target, unit) {
+  const work = plates(target, unit), out = [];
+  for (const [share, reps] of [[0, 10], [0.4, 5], [0.6, 3], [0.8, 2]]) {
+    const step = plates(work.total * share, unit);
+    if (step.total < work.total && step.total > (out.at(-1)?.total ?? 0)) out.push({ ...step, reps, share });
+  }
+  return out.length ? [...out, { ...work, reps: null, share: 1 }] : [];
+}
+
+// Rows as CSV. Text that a spreadsheet would read as a formula is prefixed with an apostrophe.
+export const toCsv = (rows) => rows.map((row) => row.map((v) => {
+  const s = typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v ?? "");
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}).join(",")).join("\r\n") + "\r\n";
 
 export const FREEZE = { min: 7, max: 30, perYear: 60 };
 

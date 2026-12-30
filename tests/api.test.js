@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { handle } from "../server/app.js";
 import { connectPglite, migrate } from "../server/db.js";
 import { zoned, dayIn, addDays } from "../server/lib.js";
-import { targets, plates, oneRm, goalPercent, nextWeight } from "../public/js/rules.js";
+import { targets, plates, warmups, toCsv, oneRm, goalPercent, nextWeight } from "../public/js/rules.js";
 
 process.env.ADMIN_SETUP_CODE = "test-setup-code";
 let db;
@@ -286,4 +286,25 @@ test("membership pause, receipts, renewals and no shortening of paid time", asyn
   assert.ok(report.renewals.some((r) => r.id === me.id));
   await ok(admin("POST", `/admin/renewals/${me.id}`));
   assert.equal((await admin("POST", `/admin/renewals/${me.id}`)).status, 429);
+});
+
+test("warm-up ramp and CSV safety", () => {
+  const ramp = warmups(225, "lb");
+  assert.deepEqual(ramp.map((s) => [s.total, s.reps]), [[45, 10], [90, 5], [135, 3], [180, 2], [225, null]]);
+  assert.deepEqual(warmups(45, "lb"), []);
+  assert.equal(toCsv([["=1+1", 'a "b", c', -5]]), `'=1+1,"a ""b"", c",-5\r\n`);
+});
+
+test("past sessions and set export belong to their owner", async () => {
+  const fay = client("f"), gus = client("h");
+  await ok(join(fay, "Fay"));
+  await ok(join(gus, "Gus"));
+  await ok(fay("POST", "/sessions", { name: "Push", seconds: 600, sets: [{ exercise: "Bench press", weight: 100, reps: 5 }, { exercise: "Bench press", weight: 105, reps: 5 }] }));
+  const t = await ok(fay("GET", "/training"));
+  assert.equal(t.history.length, 1);
+  assert.equal(t.history[0].volume, 1025);
+  assert.deepEqual(t.history[0].moves[0].sets.map((s) => s.weight), [100, 105]);
+  assert.equal((await ok(fay("GET", "/training/export"))).rows.length, 2);
+  assert.equal((await ok(gus("GET", "/training/export"))).rows.length, 0);
+  assert.equal((await ok(gus("GET", "/training"))).history.length, 0);
 });

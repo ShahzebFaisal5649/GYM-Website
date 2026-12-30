@@ -14,5 +14,7 @@ Photos, Unsplash (Unsplash License, https://unsplash.com/license), by image id:
   img/ropes.jpg       1599058917212-d750089bc07e
 
 3D equipment (bar, plates, dumbbells, kettlebells, rack, bench) is modelled in js/three/equipment.js.
+img/story/*.webp are path traced from those models and the textures above (scripts/render, using
+three-gpu-pathtracer, MIT, at render time only). They are renders, not photographs.
 QR codes: js/vendor/qrcode.js, qrcode-generator 2.0.4 by Kazuhiko Arase (MIT).
 Fonts: Barlow and Big Shoulders Display (SIL Open Font License), from Google Fonts.

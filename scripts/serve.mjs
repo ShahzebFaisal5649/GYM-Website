@@ -8,7 +8,7 @@ import { nodeHandler } from "../server/app.js";
 const root = fileURLToPath(new URL("../public", import.meta.url));
 const port = Number(process.env.PORT) || 4110;
 process.env.PGLITE_DIR ??= fileURLToPath(new URL("../.data", import.meta.url));
-const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".hdr": "application/octet-stream", ".txt": "text/plain; charset=utf-8" };
+const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".webp": "image/webp", ".hdr": "application/octet-stream", ".txt": "text/plain; charset=utf-8" };
 
 createServer(async (req, res) => {
   if (req.url.startsWith("/api/")) return nodeHandler(req, res);
